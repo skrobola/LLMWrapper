@@ -20,7 +20,6 @@ export function useFirebaseAuth() {
 
   useEffect(() => {
     if (!configured) {
-      setLoading(false);
       return;
     }
 

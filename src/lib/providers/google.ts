@@ -15,21 +15,37 @@ function extractSystemInstruction(messages: ChatMessage[]) {
   return system ? { parts: [{ text: system.content }] } : undefined;
 }
 
+/** Gemini 3+ uses thinkingLevel; thinkingBudget is invalid for these models. */
+function thinkingLevelForModel(model: string): string {
+  if (model.includes("flash-lite")) return "MINIMAL";
+  return "MEDIUM";
+}
+
 export async function* streamGemini(
   ctx: StreamContext,
 ): AsyncGenerator<StreamChunk, void, unknown> {
   const model = ctx.model;
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${encodeURIComponent(ctx.apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
   const systemInstruction = extractSystemInstruction(ctx.messages);
   const body: Record<string, unknown> = {
     contents: toGeminiContents(ctx.messages),
+    // Gemini 3.6+ silently ignores sampling params; omit them entirely.
+    // Do not send tools/functionDeclarations unless validated for current rules.
+    generationConfig: {
+      thinkingConfig: {
+        thinkingLevel: thinkingLevelForModel(model),
+      },
+    },
   };
   if (systemInstruction) body.systemInstruction = systemInstruction;
 
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": ctx.apiKey,
+    },
     body: JSON.stringify(body),
     signal: ctx.signal,
   });
@@ -48,13 +64,21 @@ export async function* streamGemini(
     try {
       const parsed = JSON.parse(data) as {
         candidates?: {
-          content?: { parts?: { text?: string }[] };
+          content?: {
+            parts?: {
+              text?: string;
+              thought?: boolean;
+              functionCall?: unknown;
+            }[];
+          };
         }[];
         error?: { message?: string };
       };
       if (parsed.error?.message) throw new Error(parsed.error.message);
       const parts = parsed.candidates?.[0]?.content?.parts ?? [];
       for (const part of parts) {
+        // Skip thought summaries and function-call parts (require validated tool loop).
+        if (part.thought || part.functionCall) continue;
         if (part.text) yield { text: part.text };
       }
     } catch (error) {

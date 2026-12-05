@@ -11,6 +11,7 @@ import {
   Trash2,
   Monitor,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import type { Conversation, ProviderDefinition } from "@/lib/providers/types";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ export function Sidebar({
   onSettingsOpenChange,
   onThemeChange,
 }: SidebarProps) {
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const activeProvider = providers.find((p) => p.id === selectedProviderId);
 
@@ -233,7 +235,7 @@ export function Sidebar({
           className="w-full justify-start gap-2"
           onClick={async () => {
             await fetch("/api/auth/logout", { method: "POST" });
-            window.location.href = "/login";
+            router.push("/login");
           }}
         >
           <LogOut className="size-4" />

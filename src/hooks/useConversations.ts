@@ -54,7 +54,9 @@ export function useConversations({
   const [cloudConversations, setCloudConversations] = useState<Conversation[]>(
     [],
   );
-  const [cloudReady, setCloudReady] = useState(false);
+  const [syncedCloudUserId, setSyncedCloudUserId] = useState<string | null>(
+    null,
+  );
   const [cloudError, setCloudError] = useState<string | null>(null);
   const streamingIdRef = useRef<string | null>(null);
   const cloudConversationsRef = useRef<Conversation[]>([]);
@@ -76,13 +78,9 @@ export function useConversations({
 
   useEffect(() => {
     if (!useCloud || !userId) {
-      setCloudConversations([]);
-      setCloudReady(true);
-      setCloudError(null);
       return;
     }
 
-    setCloudReady(false);
     const unsubscribe = subscribeToConversations(
       userId,
       (remote) => {
@@ -95,19 +93,21 @@ export function useConversations({
           cloudConversationsRef.current = next;
           return next;
         });
-        setCloudReady(true);
+        setSyncedCloudUserId(userId);
         setCloudError(null);
       },
       (error) => {
         setCloudError(error.message);
-        setCloudReady(true);
+        setSyncedCloudUserId(userId);
       },
     );
 
     return unsubscribe;
   }, [useCloud, userId]);
 
+  // Prefer local store when signed out; ignore any stale cloud snapshot.
   const conversations = useCloud ? cloudConversations : localConversations;
+  const cloudReady = syncedCloudUserId === userId;
   const ready = useCloud ? cloudReady && firebaseReady : true;
 
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -217,7 +217,7 @@ export function useConversations({
         }
       }
     },
-    [useCloud, userId, resolvedActiveId, persistLocal],
+    [useCloud, userId, resolvedActiveId, persistLocal, applyCloudConversations],
   );
 
   const appendMessage = useCallback(
@@ -317,7 +317,7 @@ export function useConversations({
     activeId: resolvedActiveId,
     activeConversation,
     ready,
-    cloudError,
+    cloudError: useCloud ? cloudError : null,
     useCloud,
     setActiveId,
     createConversation,
