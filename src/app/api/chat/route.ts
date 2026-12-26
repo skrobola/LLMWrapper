@@ -1,4 +1,4 @@
-import { getProvider } from "@/lib/providers/registry";
+import { getProvider, resolveModelId } from "@/lib/providers/registry";
 import type { ChatMessage, CustomProviderConfig } from "@/lib/providers/types";
 import { createNormalizedSseStream } from "@/lib/utils/sse";
 
@@ -36,11 +36,12 @@ export async function POST(request: Request) {
   }
 
   const customProvider = customProviders.find((p) => p.id === providerId);
+  const resolvedModel = resolveModelId(provider, model);
 
   const stream = createNormalizedSseStream(
     provider.streamChat({
       apiKey,
-      model,
+      model: resolvedModel,
       messages,
       signal: request.signal,
       customProvider,

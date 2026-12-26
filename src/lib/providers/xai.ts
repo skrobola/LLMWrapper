@@ -6,10 +6,7 @@ export const xaiProvider: ProviderDefinition = {
   name: "Grok",
   defaultModel: "grok-4.3",
   builtIn: true,
-  models: [
-    { id: "grok-4.3", label: "Grok 4.3" },
-    { id: "grok-4", label: "Grok 4" },
-  ],
+  models: [{ id: "grok-4.3", label: "Grok 4.3" }],
   streamChat: (ctx) =>
     streamOpenAiCompatible(ctx, {
       baseUrl: "https://api.x.ai/v1",

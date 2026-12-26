@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
-import { resolveProviders } from "@/lib/providers/registry";
+import { resolveModelId, resolveProviders } from "@/lib/providers/registry";
 import { useConversations } from "@/hooks/useConversations";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { useProviderKeys } from "@/hooks/useProviderKeys";
@@ -59,17 +59,18 @@ export function AppShell() {
 
   const { setTheme: applyTheme } = useTheme();
 
-  const [providerId, setProviderId] = useState(settings.lastProviderId);
-  const [model, setModel] = useState(settings.lastModelId);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const providerId = settings.lastProviderId;
+  const model = settings.lastModelId;
   const activeProvider =
     providers.find((p) => p.id === providerId) ?? providers[0];
   const effectiveProviderId = activeProvider?.id ?? providerId;
+  const resolvedModel = resolveModelId(activeProvider, model);
   const effectiveModel =
-    activeProvider?.models.some((m) => m.id === model)
-      ? model
-      : (activeProvider?.defaultModel ?? model);
+    activeProvider?.models.some((m) => m.id === resolvedModel)
+      ? resolvedModel
+      : (activeProvider?.defaultModel ?? resolvedModel);
 
   useEffect(() => {
     applyTheme(settings.theme);
@@ -100,8 +101,6 @@ export function AppShell() {
 
   const handleProviderChange = useCallback(
     (id: string, nextModel: string) => {
-      setProviderId(id);
-      setModel(nextModel);
       setLastProvider(id, nextModel);
       setError(null);
     },
@@ -110,7 +109,6 @@ export function AppShell() {
 
   const handleModelChange = useCallback(
     (nextModel: string) => {
-      setModel(nextModel);
       setLastProvider(effectiveProviderId, nextModel);
     },
     [effectiveProviderId, setLastProvider],
@@ -170,9 +168,9 @@ export function AppShell() {
           const conv = conversations.find((c) => c.id === id);
           setActiveId(id);
           if (conv) {
-            setProviderId(conv.providerId);
-            setModel(conv.model);
-            setLastProvider(conv.providerId, conv.model);
+            const provider = providers.find((p) => p.id === conv.providerId);
+            const nextModel = resolveModelId(provider, conv.model);
+            setLastProvider(conv.providerId, nextModel);
           }
         }}
         onDeleteConversation={deleteConversation}

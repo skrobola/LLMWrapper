@@ -8,6 +8,7 @@ import type {
   ChatMessage,
   Conversation,
 } from "@/lib/providers/types";
+import { getProvider, resolveModelId } from "@/lib/providers/registry";
 import { getApiKey } from "@/lib/storage/keys";
 
 interface UseChatOptions {
@@ -80,10 +81,16 @@ export function useChat({
       setError(null);
 
       let conversation = activeConversation;
+      const conversationProvider = conversation
+        ? getProvider(conversation.providerId, settings.customProviders)
+        : undefined;
+      const conversationModel = conversation
+        ? resolveModelId(conversationProvider, conversation.model)
+        : undefined;
       if (
         !conversation ||
         conversation.providerId !== providerId ||
-        conversation.model !== model
+        conversationModel !== model
       ) {
         conversation = createConversation(providerId, model);
       }

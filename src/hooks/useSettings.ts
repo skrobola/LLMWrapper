@@ -1,17 +1,28 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { AppSettings, CustomProviderConfig } from "@/lib/providers/types";
+import { getProvider, resolveModelId } from "@/lib/providers/registry";
 import { loadSettings, saveSettings } from "@/lib/storage/settings";
 import { settingsExternalStore } from "@/lib/storage/external-store";
 import { subscribeStorage } from "@/lib/storage/subscribe";
 
 export function useSettings() {
-  const settings = useSyncExternalStore(
+  const stored = useSyncExternalStore(
     subscribeStorage,
     settingsExternalStore.getSnapshot,
     settingsExternalStore.getServerSnapshot,
   );
+
+  const settings = useMemo(() => {
+    const customProviders = stored.customProviders ?? [];
+    const provider = getProvider(stored.lastProviderId, customProviders);
+    return {
+      ...stored,
+      customProviders,
+      lastModelId: resolveModelId(provider, stored.lastModelId),
+    };
+  }, [stored]);
 
   const persist = useCallback((next: AppSettings) => {
     saveSettings(next);

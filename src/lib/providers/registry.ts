@@ -29,3 +29,16 @@ export function getProvider(
 ): ProviderDefinition | undefined {
   return resolveProviders(customProviders).find((p) => p.id === providerId);
 }
+
+const RETIRED_XAI_MODELS = new Set(["grok-4", "grok-4-0709"]);
+
+/** Remap retired xAI IDs to grok-4.3; leave every other model ID unchanged. */
+export function resolveModelId(
+  provider: ProviderDefinition | undefined,
+  modelId: string,
+): string {
+  if (provider?.id === "xai" && RETIRED_XAI_MODELS.has(modelId)) {
+    return provider.defaultModel;
+  }
+  return modelId;
+}
