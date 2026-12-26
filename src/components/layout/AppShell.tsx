@@ -66,7 +66,11 @@ export function AppShell() {
   const activeProvider =
     providers.find((p) => p.id === providerId) ?? providers[0];
   const effectiveProviderId = activeProvider?.id ?? providerId;
-  const effectiveModel = resolveModelId(activeProvider, model);
+  const resolvedModel = resolveModelId(activeProvider, model);
+  const effectiveModel =
+    activeProvider?.models.some((m) => m.id === resolvedModel)
+      ? resolvedModel
+      : (activeProvider?.defaultModel ?? resolvedModel);
 
   useEffect(() => {
     applyTheme(settings.theme);

@@ -36,9 +36,7 @@ export async function POST(request: Request) {
   }
 
   const customProvider = customProviders.find((p) => p.id === providerId);
-  const resolvedModel = provider.builtIn
-    ? resolveModelId(provider, model)
-    : model;
+  const resolvedModel = resolveModelId(provider, model);
 
   const stream = createNormalizedSseStream(
     provider.streamChat({
